@@ -193,6 +193,9 @@ public class MillChain : PathSegment {
                 Edge? prev = null;
                 double bottomH_mm = h_mm + s.Bottom_mm;
                 for (double millingBottom_mm = firstMillingBottomH_mm; millingBottom_mm.Ge(bottomH_mm); millingBottom_mm -= _params!.I_mm) {
+                    if (millingBottom_mm.Le(0)) {
+                        millingBottom_mm = bottomH_mm;
+                    }
                     edgesOfS.Add(prev = new Edge(s, millingBottom_mm, prev));
                 }
                 if (prev == null || !prev.MillingBottom_mm.Near(bottomH_mm)) {
