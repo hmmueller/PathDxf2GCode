@@ -4,7 +4,7 @@ using de.hmmueller.PathGCodeLibrary;
 using netDxf;
 
 public class Program {
-    public const string VERSION = "2026-10-19";
+    public const string VERSION = "2026-11-10a";
 
     public static int Main(string[] args) {
         var messages = new MessageHandlerForEntities(Console.Error);

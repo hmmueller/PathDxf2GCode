@@ -64,7 +64,7 @@ public class PathModel {
                 (RawPathModel? rawModel, string? dxfFilePath) = LoadRawModel(name, Path.GetDirectoryName(Path.GetFullPath(currentDxfFile)), options, overlayTextForErrors, messages, out searchedFiles);
                 if (rawModel != null) { // errors when rawModel==null were already registered
                     if (FormalVariables.CheckAgainstActualVariables(rawModel.ParamsText!.VariableStrings, variables, msg => messages.AddError(overlayTextForErrors, msg))) {
-                        PathModel? m = CreatePathModel(name, rawModel, variables, dxfFilePath!, messages, nestingDepth);
+                        PathModel? m = CreatePathModel(name, rawModel, variables, dxfFilePath!, options, messages, nestingDepth);
                         if (m != null) { // errors when m==null were already registered
                             _models.Add((name, variables), m);
                         }
@@ -137,12 +137,12 @@ public class PathModel {
             }
         }
 
-        public SortedDictionary<string, PathModel> LoadAllModels(string dxfFilePath, 
+        public SortedDictionary<string, PathModel> LoadAllModels(string dxfFilePath,
             Func<PathName, ParamsText, ActualVariables> getVariables, Options options, MessageHandlerForEntities messages, int nestingDepth) {
             Dictionary<PathName, RawPathModel> rawModels = LoadRawModels(dxfFilePath, options, messages);
             SortedDictionary<string, PathModel> result = new();
             foreach (var kvp in rawModels) {
-                PathModel? model = Load(kvp.Key, 
+                PathModel? model = Load(kvp.Key,
                                         kvp.Value.ParamsText == null ? ActualVariables.EMPTY : getVariables(kvp.Key, kvp.Value.ParamsText),
                                         dxfFilePath, options, "???", messages, nestingDepth, out _);
                 if (model != null) {
@@ -216,7 +216,7 @@ public class PathModel {
         bool IsSpecialCircle(Circle c) => IsLineTypePhantom(c) || IsLineTypeIgnore(c) || IsLineTypeDashdot(c);
         bool IsStartMarker(Circle c) => IsLineTypePhantom(c) && c.Radius.Near(0.5);
         bool IsEndMarker(Circle c) => IsLineTypePhantom(c) && c.Radius.Near(1);
-     
+
         // Algorithm:
         // 1. Collect all objects on path layers - circles, lines, arcs, and texts
         // 2. Connect texts with objects -> Dictionary<EntityObject, string>
@@ -520,8 +520,8 @@ public class PathModel {
         }
     }
 
-    private static PathModel? CreatePathModel(PathName name, RawPathModel rawModel, 
-        ActualVariables superpathVariables, string dxfFilePath, MessageHandlerForEntities messages, int nestingDepth) {
+    private static PathModel? CreatePathModel(PathName name, RawPathModel rawModel,
+        ActualVariables superpathVariables, string dxfFilePath, Options options, MessageHandlerForEntities messages, int nestingDepth) {
         if (rawModel.Start == null) {
             messages.AddError(name, Messages.PathModel_MissingStart);
         }
@@ -617,9 +617,10 @@ public class PathModel {
         void OnError(string context, string msg) {
             messages.AddError(context, msg);
         }
-        PathParams pathParams = new(rawModel.ParamsText!, nestingDepth == 0, superpathVariables, 
+        PathParams pathParams = new(rawModel.ParamsText!, nestingDepth == 0, superpathVariables,
             MessageHandlerForEntities.Context(rawModel.StartObject!, rawModel.Start.Value, dxfFilePath), OnError);
-        {
+        
+        using (pathParams.WithEmitParams(options)) {
             foreach (var s in segments) {
                 s.CreateParams(pathParams, superpathVariables, dxfFilePath, OnError);
             }
@@ -627,24 +628,23 @@ public class PathModel {
             foreach (var z in rawModel.ZProbes) {
                 z.CreateParams(pathParams, superpathVariables, dxfFilePath, OnError);
             }
-        }
-
-        // E. Check and connect Subpaths to PathModels
-        foreach (var s in segments.OfType<SubPathSegment>()) {
-            if (pathParams.T_mm < s.T_mm) {
-                messages.AddError(rawModel.StartObject!, rawModel.Start.Value, dxfFilePath, Messages.PathModel_TLessThanSubpathT_PathT_SubpathT_SubpathName, pathParams.T_mm.F3(), s.T_mm.F3(), s.TargetName);
+            // E. Check and connect Subpaths to PathModels
+            foreach (var s in segments.OfType<SubPathSegment>()) {
+                if (pathParams.T_mm < s.T_mm) {
+                    messages.AddError(rawModel.StartObject!, rawModel.Start.Value, dxfFilePath, Messages.PathModel_TLessThanSubpathT_PathT_SubpathT_SubpathName, pathParams.T_mm.F3(), s.T_mm.F3(), s.TargetName);
+                }
+                s.ConnectModel(rawModel.Name, dxfFilePath, options, messages, nestingDepth);
             }
-            s.ConnectModel(rawModel.Name, dxfFilePath, messages, nestingDepth);
-        }
 
-        // F. Connect ZProbes to segments
-        foreach (var z in rawModel.ZProbes) {
-            foreach (var b in bottomSegments.OfType<ILeafSegmentWithTForZProbes>()) {
-                z.TryAttachTo(b);
+            // F. Connect ZProbes to segments
+            foreach (var z in rawModel.ZProbes) {
+                foreach (var b in bottomSegments.OfType<ILeafSegmentWithTForZProbes>()) {
+                    z.TryAttachTo(b);
+                }
+                if (!z.IsAttached) {
+                    messages.AddError(z.Source, z.Start, dxfFilePath, Messages.PathModel_ZProbeNotAttached);
+                }
             }
-            if (!z.IsAttached) {
-                messages.AddError(z.Source, z.Start, dxfFilePath, Messages.PathModel_ZProbeNotAttached);
-            }   
         }
 
         // G. Create PathModel
@@ -656,15 +656,16 @@ public class PathModel {
     public Transformation3 CreateTransformation(IEnumerable<(ZProbe ZProbe, Vector2 TransformedPosition, double H_mm)> orderedZProbes)
         => new Transformation3(Start, Start + Vector2.UnitX, Vector2.Zero, Vector2.UnitX, orderedZProbes);
 
-    public Vector3 EmitMillingGCode(Vector3 currPos, double h_mm, Transformation3 t, 
+    public Vector3 EmitMillingGCode(Vector3 currPos, double h_mm, Transformation3 t,
         IEmitParams emitParams, List<GCode> gcodes, string dxfFileName, MessageHandlerForEntities messages) {
 
-        using (Params.WithEmitParams(emitParams))
-        foreach (var s in _segments) {
-            try {
-                currPos = s.EmitGCode(currPos, h_mm, t, gcodes, dxfFileName, messages);
-            } catch (EmitGCodeException ex) {
-                messages.AddError(ex.ErrorContext, ex.Message);
+        using (Params.WithEmitParams(emitParams)) {
+            foreach (var s in _segments) {
+                try {
+                    currPos = s.EmitGCode(currPos, h_mm, t, gcodes, dxfFileName, messages);
+                } catch (EmitGCodeException ex) {
+                    messages.AddError(ex.ErrorContext, ex.Message);
+                }
             }
         }
         return currPos;
@@ -697,7 +698,7 @@ public class PathModel {
     }
 
     internal IEnumerable<(ZProbe ZProbe, Vector2 Position, double H_mm)> CollectZProbes(Transformation2 t, double h_mm) {
-        List<(ZProbe ZProbe, Vector2 Position, double H_mm)> result = 
+        List<(ZProbe ZProbe, Vector2 Position, double H_mm)> result =
             _zProbes
             .Where(z => !z.Disabled)
             .Select(z => (z, t.Transform(z.Position), h_mm))

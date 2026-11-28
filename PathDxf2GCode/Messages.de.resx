@@ -128,6 +128,7 @@
 
 Optionen:
     /h     Optionen anzeigen
+    /b 000 Vorgabe für Frästiefe; ohne Standardwert
     /f 000 Vorgabe für Fräsgeschwindigkeit (F_xy) in mm/min; Pflichtwert
     /g 000 Vorgabe für Bohrgeschwindigkeit (F_z) in mm/min; Standardwert ist F_xy / 4
     /i 000 Vorgabe für Zustellung; ohne Standardwert

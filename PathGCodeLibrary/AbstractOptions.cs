@@ -16,8 +16,8 @@ public class AbstractOptions {
             : throw FormatException(missingMessage_Name, args[i - 1]);
     }
 
-    protected static double GetDoubleOption(string[] args, ref int i, string missingMessage_Name, string nanMessage_Name_Value, string lessThan0Message_Name_Value) {
-        string a = args[i][2..];
+    protected static double GetDoubleOption(string[] args, ref int i, string missingMessage_Name, string nanMessage_Name_Value, string? lessThan0Message_Name_Value) {
+        char a = args[i][1];
         string v = GetStringOption(args, ref i, missingMessage_Name).Replace(',', '.');
         double result;
         try {
@@ -25,7 +25,9 @@ public class AbstractOptions {
         } catch (FormatException) {
             throw FormatException(nanMessage_Name_Value, v, a);
         }
-        return result >= 0 ? result : throw FormatException(lessThan0Message_Name_Value, v, a);
+        return result >= 0 || lessThan0Message_Name_Value == null 
+            ? result 
+            : throw FormatException(lessThan0Message_Name_Value, v, a);
     }
 
     protected static bool FillOptions<TOptions>(string[] args, TOptions options, MessageHandler messages,

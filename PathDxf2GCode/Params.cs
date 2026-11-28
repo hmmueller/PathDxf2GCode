@@ -127,6 +127,7 @@ public class ParamsText {
 }
 
 public interface IEmitParams {
+    double B_mm { get; }
     double? RawF_mmpmin { get; }
     double? RawG_mmpmin { get; }
     double? RawI_mm { get; }
@@ -146,7 +147,6 @@ public interface IParams : IEmitParams {
     double? Y_mm { get; }
     double Z_mmpmin { get; }
 
-    double? RawB_mm { get; }
     double? RawD_mm { get; }
     double? RawP_mm { get; }
     double? RawU_mm { get; }
@@ -156,7 +156,6 @@ public interface IParams : IEmitParams {
     string M { get; }
     double? W_mm { get; }
 
-    double B_mm { get; }
     double D_mm { get; }
     double P_mm { get; }
     double U_mm { get; }
@@ -169,17 +168,17 @@ public abstract class AbstractParams : IParams {
     private readonly Action<string, string> _onError;
     private readonly HashSet<string> _uniqueErrors = new();
 
-    private Dictionary<char, string>? _stringValues;
-    private Dictionary<char, double>? _doubleValues;
+    private readonly Dictionary<char, string> _stringValues;
+    private readonly Dictionary<char, double> _doubleValues;
 
-    public string? GetString(char key)
-        => _stringValues!.TryGetValue(key, out string? s) ? s : null;
+    public virtual string? GetString(char key)
+        => _stringValues.TryGetValue(key, out string? s) ? s : null;
 
-    public double? GetDouble(char key)
-        => _doubleValues!.TryGetValue(key, out double d) ? d : null;
+    public virtual double? GetDouble(char key)
+        => _doubleValues.TryGetValue(key, out double d) ? d : null;
 
-    public double GetDouble(char key, Func<string, double> errorAndNull)
-        => _doubleValues!.TryGetValue(key, out double d) ? d : errorAndNull($"{key}-Wert fehlt");
+    public virtual double GetDouble(char key, Func<string, double> errorAndNull)
+        => _doubleValues.TryGetValue(key, out double d) ? d : errorAndNull($"{key}-Wert fehlt");
 
     protected void OnError(string msg) {
         Error(msg);
@@ -204,18 +203,22 @@ public abstract class AbstractParams : IParams {
         }
     }
 
-    protected void CheckKeysAndValues(ParamsText text, string expectedKeys) {
+    protected void CheckKeys(ParamsText text, string expectedKeys) {
         foreach (char c in text.Keys.Except(expectedKeys)) {
             Error(Messages.Params_UnsupportedKey_Name_Context, c, text.Context);
         }
+    }
+
+    // TODO: Must be called somehow after each change of PathParams._emitparams far above; only idea I have: Lazy check when first propery is accessed.
+    protected virtual void CheckValues() {
         if (O_mm.Le(0)) {
             Error(Messages.Params_OMustBeGtThan0_O, O_mm);
         }
         if (T_mm.Le(0)) {
             Error(Messages.Params_TMustBeGtThan0_T, T_mm);
         }
-        if (RawB_mm.HasValue && RawB_mm.Value.Ge(T_mm)) {
-            Error(Messages.Params_BMustBeLessThanT_B_T, RawB_mm, T_mm);
+        if (B_mm.Ge(T_mm)) {
+            Error(Messages.Params_BMustBeLessThanT_B_T, B_mm, T_mm);
         }
         if (RawD_mm.HasValue && RawD_mm.Value.Ge(T_mm)) {
             Error(Messages.Params_DMustBeLessThanT_D_T, RawD_mm, T_mm);
@@ -263,13 +266,12 @@ public abstract class AbstractParams : IParams {
     public abstract double A_mm { get; }
     public abstract string M { get; }
     public abstract double? W_mm { get; }
+    public abstract double B_mm { get; }
 
-    public abstract double? RawB_mm { get; }
     public abstract double? RawD_mm { get; }
     public abstract double? RawP_mm { get; }
     public abstract double? RawU_mm { get; }
 
-    public double B_mm => RawB_mm ?? throw new EmitGCodeException(_errorContext, Messages.Params_MissingKey_Keys, "B");
     public double D_mm => RawD_mm ?? throw new EmitGCodeException(_errorContext, Messages.Params_MissingKey_Keys, "D");
     public double P_mm => RawP_mm ?? throw new EmitGCodeException(_errorContext, Messages.Params_MissingKey_Keys, "P");
     public double U_mm => RawU_mm ?? throw new EmitGCodeException(_errorContext, Messages.Params_MissingKey_Keys, "U");
@@ -284,6 +286,7 @@ public class PathParams : AbstractParams {
         public WithEmitParamsWrapper(PathParams pathParams, IEmitParams emitParams) {
             _pathParams = pathParams;
             _pathParams._emitParams = emitParams;
+            _pathParams.CheckValues();
         }
 
         public void Dispose() {
@@ -293,7 +296,15 @@ public class PathParams : AbstractParams {
 
     public IDisposable WithEmitParams(IEmitParams millingParams) => new WithEmitParamsWrapper(this, millingParams);
 
+    private T? CheckEmitParams<T>() {
+        if (_emitParams == null) {
+            throw new NullReferenceException("Internal error: _emitParams is null");
+        }
+        return default;
+    }
+
     private T Check<T>(T value, Func<T, bool> ok, Action<T> error) {
+        CheckEmitParams<object>();
         if (!ok(value)) {
             error(value);
         }
@@ -305,6 +316,15 @@ public class PathParams : AbstractParams {
 
     private double? CheckGt0(double? value, string msg)
         => Check(value, value => !value.HasValue || value.Value.Gt(0), value => Error(msg, value!));
+
+    public override double GetDouble(char key, Func<string, double> errorAndNull)
+        => CheckEmitParams<double?>() ?? base.GetDouble(key, errorAndNull);
+
+    public override double? GetDouble(char key) 
+        => CheckEmitParams<double?>() ?? base.GetDouble(key);
+
+    public override string? GetString(char key)
+        => CheckEmitParams<string>() ?? base.GetString(key);
 
     public override double F_mmpmin => CheckGt0(base.F_mmpmin, Messages.Params_FMustBeGtThan0_F);
     public override double G_mmpmin => CheckGt0(base.G_mmpmin, Messages.Params_GMustBeGtThan0_G);
@@ -324,13 +344,13 @@ public class PathParams : AbstractParams {
                                            ?? (_topLevel ? _emitParams!.RawS_mm : T_mm + O_mm);
     public override double? RawY_mm => GetDouble('Y') ?? _emitParams!.RawY_mm;
     public override double? RawZ_mmpmin => GetDouble('Z') ?? _emitParams!.RawZ_mmpmin;
+    public override double B_mm => GetDouble('B') ?? _emitParams!.B_mm;
 
-    public override double? RawB_mm => GetDouble('B');
     public override double? RawD_mm => GetDouble('D');
     public override double? RawP_mm => GetDouble('P');
     public override double? RawU_mm => GetDouble('U');
 
-    public override double A_mm { get; }
+    public override double A_mm => GetDouble('A') ?? 4 * O_mm;
     public override double T_mm => GetDouble('T', OnErrorNaN);
     public override double O_mm => GetDouble('O', OnErrorNaN);
     public override string M => GetString(Text, 'M', OnError);
@@ -341,10 +361,14 @@ public class PathParams : AbstractParams {
 
     public PathParams(ParamsText text, bool topLevel, ActualVariables superpathVariables, string errorContext, Action<string, string> onError) : base(text, superpathVariables, errorContext, onError) {
         _topLevel = topLevel;
-        A_mm = GetDouble('A') ?? 4 * O_mm;
 
-        CheckKeysAndValues(text, "FGBDIJSTOMPUZAWREY");
-        if (RawD_mm.HasValue && RawB_mm.HasValue && RawB_mm.Value.Ge(RawD_mm.Value)) {
+        CheckKeys(text, "FGBDIJSTOMPUZAWREY");
+        FormalVariables = new FormalVariables(errorContext, text.VariableStrings);
+    }
+
+    protected override void CheckValues() {
+        base.CheckValues();
+        if (RawD_mm.HasValue && B_mm.Ge(RawD_mm.Value)) {
             Error(Messages.Params_DMustBeGtThanB_D_B, RawD_mm, B_mm);
         }
         if (RawP_mm.HasValue && RawP_mm.Value.Le(0)) {
@@ -353,14 +377,13 @@ public class PathParams : AbstractParams {
         if (RawU_mm.HasValue && RawU_mm.Value.Le(0)) {
             Error(Messages.Params_UMustBeGtThan0_U, RawU_mm);
         }
-        FormalVariables = new FormalVariables(errorContext, text.VariableStrings);
     }
 }
 
 public abstract class AbstractChildParams : AbstractParams {
     private readonly IParams _parent;
 
-    public override double? RawB_mm => _parent.RawB_mm;
+    public override double  B_mm => _parent.B_mm;
     public override double? RawD_mm => _parent.RawD_mm;
     public override double? RawP_mm => _parent.RawP_mm;
     public override double? RawU_mm => _parent.RawU_mm;
@@ -393,13 +416,13 @@ public class ChainParams : AbstractChildParams, IParams {
     public override double? W_mm => GetDouble('W') ?? base.W_mm;
 
     public ChainParams(ParamsText text, ActualVariables superpathVariables, string errorContext, IParams pathParams, Action<string, string> onError) : base(text.LimitedTo(KEYS), superpathVariables, errorContext, pathParams, onError) {
-        CheckKeysAndValues(text, KEYS + MillParams.MILL_KEYS + MillParams.MARK_KEYS);
+        CheckKeys(text, KEYS + MillParams.MILL_KEYS + MillParams.MARK_KEYS);
     }
 }
 
 public class SweepParams : AbstractChildParams {
     public SweepParams(ParamsText text, ActualVariables superpathVariables, string errorContext, IParams pathParams, Action<string, string> onError) : base(text, superpathVariables, errorContext, pathParams, onError) {
-        CheckKeysAndValues(text, "SN");
+        CheckKeys(text, "SN");
     }
 }
 
@@ -408,7 +431,7 @@ public class MillParams : AbstractChildParams {
     public const string MARK_KEYS = "FDSNQ";
     public const string SUPPORT_KEYS = "FDBSNPUQ";
     public override double? RawF_mmpmin => GetDouble('F') ?? base.RawF_mmpmin;
-    public override double? RawB_mm => GetDouble('B') ?? base.RawB_mm;
+    public override double B_mm => GetDouble('B') ?? base.B_mm;
     public override double? RawD_mm => GetDouble('D') ?? base.RawD_mm;
     public override double? RawP_mm => GetDouble('P') ?? base.RawP_mm;
     public override double? RawU_mm => GetDouble('U') ?? base.RawU_mm;
@@ -421,7 +444,7 @@ public class MillParams : AbstractChildParams {
             MillType.WithSupports => SUPPORT_KEYS,
             _ => throw new Exception("Internal error: Unexpected Milltype " + millType)
         }), superpathVariables, errorContext, chainParams, onError) {
-        CheckKeysAndValues(text, MILL_KEYS + MARK_KEYS + SUPPORT_KEYS + ChainParams.KEYS);
+        CheckKeys(text, MILL_KEYS + MARK_KEYS + SUPPORT_KEYS + ChainParams.KEYS);
     }
 }
 
@@ -431,7 +454,7 @@ public class HelixParams : AbstractChildParams {
     public const string SUPPORT_KEYS = "FDBIPUQ";
 
     public override double? RawF_mmpmin => GetDouble('F') ?? base.RawF_mmpmin;
-    public override double? RawB_mm => GetDouble('B') ?? base.RawB_mm;
+    public override double B_mm => GetDouble('B') ?? base.B_mm;
     public override double? RawD_mm => GetDouble('D') ?? base.RawD_mm;
     public override double? RawI_mm => GetDouble('I') ?? base.RawI_mm;
     public override double? RawP_mm => GetDouble('P') ?? base.RawP_mm;
@@ -439,7 +462,7 @@ public class HelixParams : AbstractChildParams {
     public string? Q => GetString('Q');
 
     public HelixParams(ParamsText text, ActualVariables superpathVariables, MillType millType, string errorContext, IParams pathParams, Action<string, string> onError) : base(text, superpathVariables, errorContext, pathParams, onError) {
-        CheckKeysAndValues(text,
+        CheckKeys(text,
                     millType switch {
                         MillType.Mill => MILL_KEYS,
                         MillType.Mark => MARK_KEYS,
@@ -451,12 +474,12 @@ public class HelixParams : AbstractChildParams {
 
 public class DrillParams : AbstractChildParams {
     public override double? RawG_mmpmin => GetDouble('G') ?? base.RawG_mmpmin;
-    public override double? RawB_mm => GetDouble('B') ?? base.RawB_mm;
+    public override double  B_mm => GetDouble('B') ?? base.B_mm;
     public override double? RawD_mm => GetDouble('D') ?? base.RawD_mm;
     public string? Q => GetString('Q');
 
     public DrillParams(ParamsText text, ActualVariables superpathVariables, bool isMark, string errorContext, IParams pathParams, Action<string, string> onError) : base(text, superpathVariables, errorContext, pathParams, onError) {
-        CheckKeysAndValues(text, isMark ? "GDQ" : "GBQ");
+        CheckKeys(text, isMark ? "GDQ" : "GBQ");
     }
 }
 
@@ -470,7 +493,7 @@ public class SubpathParams : AbstractChildParams {
     public ActualVariables ActualVariables { get; }
 
     public SubpathParams(ParamsText text, ActualVariables superpathVariables, string errorContext, PathParams pathParams, Action<string, string> onError) : base(text, superpathVariables, errorContext, pathParams, onError) {
-        CheckKeysAndValues(text, "THOMNC>"); // C is not stored anywhere; see documentation for its purpose
+        CheckKeys(text, "THOMNC>"); // C is not stored anywhere; see documentation for its purpose
         if (pathParams.E == null) {
             ParentE = null;
         } else {
@@ -491,6 +514,6 @@ public class ZProbeParams : AbstractChildParams {
 
     public ZProbeParams(ParamsText text, ActualVariables superpathVariables, string errorContext, IParams pathParams,
         Action<string, string> onError) : base(text, superpathVariables, errorContext, pathParams, onError) {
-        CheckKeysAndValues(text, "TLZ");
+        CheckKeys(text, "TLZ");
     }
 }

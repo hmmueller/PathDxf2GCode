@@ -21,6 +21,11 @@ public class Options : AbstractOptions, IEmitParams {
     private readonly List<(Regex Parent, Regex Child)> _subPathRestrictions = new();
 
     /// <summary>
+    /// /b: Default bottom
+    /// </summary>
+    public double B_mm { get; private set; } = 0;
+
+    /// <summary>
     /// /f: Default milling speed (feed rate) for G01, G02, G03 in XY direction
     /// TODO: https://diymachining.com/grbl-feed-rate/ 
     /// </summary>
@@ -143,9 +148,14 @@ public class Options : AbstractOptions, IEmitParams {
             return AbstractOptions.GetStringOption(args, ref i, Messages.Options_MissingValue_Name);
         }
 
-        double GetDoubleOption(ref int i) {
+        double GetDoubleOptionGe0(ref int i) {
             return AbstractOptions.GetDoubleOption(args, ref i, Messages.Options_MissingOptionAfter_Name,
                                                    Messages.Options_NaN_Name_Value, Messages.Options_LessThan0_Name_Value);
+        }
+
+        double GetDoubleOption(ref int i) {
+            return AbstractOptions.GetDoubleOption(args, ref i, Messages.Options_MissingOptionAfter_Name,
+                                                   Messages.Options_NaN_Name_Value, null);
         }
 
         switch (opt) {
@@ -177,32 +187,35 @@ public class Options : AbstractOptions, IEmitParams {
                     }
                 }
                 return true;
+            case "b":
+                options.B_mm = GetDoubleOption(ref i);
+                return true;
             case "f":
-                options.RawF_mmpmin = GetDoubleOption(ref i);
+                options.RawF_mmpmin = GetDoubleOptionGe0(ref i);
                 return true;
             case "g":
-                options.RawG_mmpmin = GetDoubleOption(ref i);
+                options.RawG_mmpmin = GetDoubleOptionGe0(ref i);
                 return true;
             case "j":
-                options.RawJ_deg = GetDoubleOption(ref i);
+                options.RawJ_deg = GetDoubleOptionGe0(ref i);
                 return true;
             case "i":
-                options.RawI_mm = GetDoubleOption(ref i);
+                options.RawI_mm = GetDoubleOptionGe0(ref i);
                 return true;
             case "k":
-                options.K_mm = GetDoubleOption(ref i);
+                options.K_mm = GetDoubleOptionGe0(ref i);
                 return true;
             case "z":
-                options.RawZ_mmpmin = GetDoubleOption(ref i);
+                options.RawZ_mmpmin = GetDoubleOptionGe0(ref i);
                 return true;
             case "v":
-                options.GlobalSweepRate_mmpmin = GetDoubleOption(ref i);
+                options.GlobalSweepRate_mmpmin = GetDoubleOptionGe0(ref i);
                 return true;
             case "y":
-                options.RawY_mm = GetDoubleOption(ref i);
+                options.RawY_mm = GetDoubleOptionGe0(ref i);
                 return true;
             case "s":
-                options.S_mm = GetDoubleOption(ref i);
+                options.S_mm = GetDoubleOptionGe0(ref i);
                 return true;
             case "l":
                 Thread.CurrentThread.CurrentUICulture = new CultureInfo(GetStringOption(ref i));

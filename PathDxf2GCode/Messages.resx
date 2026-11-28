@@ -128,6 +128,7 @@
 
 Options:
     /h     Show options text
+    /b 000 Set default bottom in mm; no default
     /f 000 Set default milling speed (F_xy) in mm/min; required
     /g 000 Set default drilling speed (F_z) in mm/min; default is F_xy / 4
     /i 000 Set default infeed in mm; no default
