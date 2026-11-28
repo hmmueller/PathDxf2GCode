@@ -104,7 +104,11 @@ public class Program {
             } else {
                 if (!messages.Errors.Any()) {
                     PathModel model = models.Single().Value;
-                    string outFilePathPrefix = dxfFilePath[..^4] + model.Params.OutFileSuffix;
+
+                    string outFilePathPrefix;
+                    using (model.Params.WithEmitParams(options)) {
+                        outFilePathPrefix = dxfFilePath[..^4] + model.Params.OutFileSuffix; 
+                    }
                     List<(ZProbe ZProbe, Vector2 TransformedPosition, double H_mm)> orderedZProbes = model.CollectAndOrderAllZProbes();
                     if (orderedZProbes.Any()) {
                         Generate(outFilePathPrefix + "_Probing.gcode", messages, sw => WriteZProbingGCode(model, orderedZProbes, sw, dxfFilePath, messages, options));
