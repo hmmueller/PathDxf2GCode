@@ -17,6 +17,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<InternalsVisibleTo Include="PathDxf2GCode.Tests" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\..\netDxf-master\netDxf\netDxf.csproj" />
 		<ProjectReference Include="..\PathGCodeLibrary\PathGCodeLibrary.csproj" />
 	</ItemGroup>
