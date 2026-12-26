@@ -84,18 +84,22 @@ public class ZProbe {
 }
 
 public class Transformation3 : Transformation2 {
-    private readonly (Vector2 Position, double TH_mm, string Name)[] _zProbeData;
+    private readonly (ZProbe ZProbe, Vector2 Position, double TH_mm, string Name)[] _zProbeData;
+
+    public ZProbeGrid Grid { get; }
 
     public Transformation3(Vector2 fromStart, Vector2 fromEnd, Vector2 toStart, Vector2 toEnd, IEnumerable<(ZProbe ZProbe, Vector2 TransformedPosition, double H_mm)> orderedZProbes) : base(fromStart, fromEnd, toStart, toEnd) {
-        _zProbeData = orderedZProbes.Select(z => (Position: z.TransformedPosition, z.ZProbe.TH_mm(z.H_mm), z.ZProbe.Name)).ToArray();
+        _zProbeData = orderedZProbes.Select(z => (ZProbe: z.ZProbe, Position: z.TransformedPosition, TH_mm: z.ZProbe.TH_mm(z.H_mm), Name: z.ZProbe.Name)).ToArray();
+        Grid = new ZProbeGrid(_zProbeData.Select(d => (d.ZProbe, d.Position)));
     }
 
-    private Transformation3(Transformation2 t, (Vector2 Position, double T_mm, string Name)[] zProbes) : base(t) {
+    private Transformation3(Transformation2 t, (ZProbe ZProbe, Vector2 Position, double T_mm, string Name)[] zProbes, ZProbeGrid grid) : base(t) {
         _zProbeData = zProbes;
+        Grid = grid;
     }
 
     public Transformation3 Transform3(Transformation2 t)
-        => new Transformation3(Transform(t), _zProbeData);
+        => new Transformation3(Transform(t), _zProbeData, Grid);
 
     public string Expr(double z_mm, Vector2 xy) {
         if (_zProbeData.Any()) {
