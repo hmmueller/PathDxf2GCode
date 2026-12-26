@@ -122,7 +122,9 @@
 
 Options:
     /h     Help text
-    /m 000 Maximum correction of t values; required
+    /d 000 Delta added to each computed Z value in mm; optional, default 0
+    /m 000 Maximum correction of t values in mm; required
+    /x zzz Pattern for lines that are to be written to stdout
     /l zzz Language
 </value>
   </data>

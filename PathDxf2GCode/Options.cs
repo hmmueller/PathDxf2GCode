@@ -85,6 +85,11 @@ public class Options : AbstractOptions, IEmitParams {
     public Regex? ShowTextAssignments { get; private set; } = null;
 
     /// <summary>
+    /// /w: Size of grid for z interpolation.
+    /// </summary>
+    public double ZInterpolationGridSize_mm { get; private set; } = 20;
+
+    /// <summary>
     /// Directory of input file, and then all search directories for DXF files
     /// </summary>
     /// <param name="dir"></param>
@@ -159,20 +164,14 @@ public class Options : AbstractOptions, IEmitParams {
         }
 
         switch (opt) {
-            case "d":
-                options._searchDirectories.Add(GetStringOption(ref i));
+            case "b":
+                options.B_mm = GetDoubleOption(ref i);
                 return true;
             case "c":
                 options.CheckModels = true;
                 return true;
-            case "x":
-                options.ShowTextAssignments = new Regex(GetStringOption(ref i));
-                return true;
-            case "n":
-                options.PathNamePattern = GetStringOption(ref i);
-                return true;
-            case "p":
-                options.PathFilePattern = GetStringOption(ref i);
+            case "d":
+                options._searchDirectories.Add(GetStringOption(ref i));
                 return true;
             case "e":
                 string e = GetStringOption(ref i);
@@ -187,38 +186,47 @@ public class Options : AbstractOptions, IEmitParams {
                     }
                 }
                 return true;
-            case "b":
-                options.B_mm = GetDoubleOption(ref i);
-                return true;
             case "f":
                 options.RawF_mmpmin = GetDoubleOptionGe0(ref i);
                 return true;
             case "g":
                 options.RawG_mmpmin = GetDoubleOptionGe0(ref i);
                 return true;
-            case "j":
-                options.RawJ_deg = GetDoubleOptionGe0(ref i);
-                return true;
             case "i":
                 options.RawI_mm = GetDoubleOptionGe0(ref i);
+                return true;
+            case "j":
+                options.RawJ_deg = GetDoubleOptionGe0(ref i);
                 return true;
             case "k":
                 options.K_mm = GetDoubleOptionGe0(ref i);
                 return true;
-            case "z":
-                options.RawZ_mmpmin = GetDoubleOptionGe0(ref i);
+            case "l":
+                Thread.CurrentThread.CurrentUICulture = new CultureInfo(GetStringOption(ref i));
                 return true;
-            case "v":
-                options.GlobalSweepRate_mmpmin = GetDoubleOptionGe0(ref i);
+            case "n":
+                options.PathNamePattern = GetStringOption(ref i);
                 return true;
-            case "y":
-                options.RawY_mm = GetDoubleOptionGe0(ref i);
+            case "p":
+                options.PathFilePattern = GetStringOption(ref i);
                 return true;
             case "s":
                 options.S_mm = GetDoubleOptionGe0(ref i);
                 return true;
-            case "l":
-                Thread.CurrentThread.CurrentUICulture = new CultureInfo(GetStringOption(ref i));
+            case "v":
+                options.GlobalSweepRate_mmpmin = GetDoubleOptionGe0(ref i);
+                return true;
+            case "w":
+                options.ZInterpolationGridSize_mm  = GetDoubleOptionGe0(ref i);
+                return true;
+            case "x":
+                options.ShowTextAssignments = new Regex(GetStringOption(ref i));
+                return true;
+            case "y":
+                options.RawY_mm = GetDoubleOptionGe0(ref i);
+                return true;
+            case "z":
+                options.RawZ_mmpmin = GetDoubleOptionGe0(ref i);
                 return true;
             default:
                 return false;

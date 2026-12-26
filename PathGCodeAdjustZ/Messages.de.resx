@@ -118,13 +118,15 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Options_Help" xml:space="preserve">
-    <value>Aufruf: PathGCodeAdjustZ [Parameter] [GCode-Dateien]
+    <value>Aufruf: PathGCodeAdjustZ [Optionen] [GCode-Dateien]
 
 Parameter:
     /h     Hilfe-Anzeige
+    /d 000 Wert, der zu jedem berechneten Z addiert wird (zum Ausgleich von Messfehlern); optional, Standardwert 0
     /m 000 Maximale Abweichung der T-Werte; Pflichtangabe
+    /x zzz Regex muster für Zeilen, die auf Stdout ausgegeben werden sollen
     /l zzz Sprache
-    </value>
+</value>
   </data>
   <data name="Options_MissingOptionAfter_Name" xml:space="preserve">
     <value>Fehlender Wert nach {0}</value>

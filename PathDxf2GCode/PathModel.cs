@@ -653,8 +653,8 @@ public class PathModel {
 
     public bool IsEmpty() => !_segments.Any();
 
-    public Transformation3 CreateTransformation(IEnumerable<(ZProbe ZProbe, Vector2 TransformedPosition, double H_mm)> orderedZProbes)
-        => new Transformation3(Start, Start + Vector2.UnitX, Vector2.Zero, Vector2.UnitX, orderedZProbes);
+    public Transformation3 CreateTransformation(IEnumerable<(ZProbe ZProbe, Vector2 TransformedPosition, double H_mm)> orderedZProbes, double zInterpolationGridSize_mm)
+        => new Transformation3(Start, Start + Vector2.UnitX, Vector2.Zero, Vector2.UnitX, orderedZProbes, zInterpolationGridSize_mm);
 
     public Vector3 EmitMillingGCode(Vector3 currPos, double h_mm, Transformation3 t,
         IEmitParams emitParams, List<GCode> gcodes, string dxfFileName, MessageHandlerForEntities messages) {

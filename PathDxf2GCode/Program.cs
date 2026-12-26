@@ -4,7 +4,7 @@ using de.hmmueller.PathGCodeLibrary;
 using netDxf;
 
 public class Program {
-    public const string VERSION = "2026-11-10a";
+    public const string VERSION = "2026-12-26";
 
     public static int Main(string[] args) {
         var messages = new MessageHandlerForEntities(Console.Error);
@@ -135,7 +135,7 @@ public class Program {
                 Vector3 init = new(0, 0, options.S_mm * (1 + 2 * GeometryHelpers.RELATIVE_EPS));
                 List<GCode> gcodes = new();
 
-                Vector3 currPos = m.EmitMillingGCode(init, 0, m.CreateTransformation(orderedZProbes), options, gcodes, dxfFilePath, messages);
+                Vector3 currPos = m.EmitMillingGCode(init, 0, m.CreateTransformation(orderedZProbes, options.ZInterpolationGridSize_mm), options, gcodes, dxfFilePath, messages);
 
                 gcodes.AddNonhorizontalG00($"G00 Z{init.Z.F3()}", Math.Abs(currPos.Z - init.Z));
 

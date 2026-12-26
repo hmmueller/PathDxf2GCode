@@ -6,12 +6,12 @@ using System.Text.RegularExpressions;
 using static System.FormattableString;
 
 public class Program {
-    private const string VERSION = "2026-05-29";
+    private const string VERSION = "2026-12-26";
 
     private static int Main(string[] args) {
         MessageHandler messages = new(Console.Error);
 
-        messages.WriteLine(MessageHandler.InfoPrefix + $"PathGCodeAdjustZ (c) HMMüller 2024-2025 V.{VERSION}");
+        messages.WriteLine(MessageHandler.InfoPrefix + $"PathGCodeAdjustZ (c) HMMüller 2024-2026 V.{VERSION}");
 
         Options? options = Options.Create(args, messages);
 
@@ -25,13 +25,13 @@ public class Program {
             return 3;
         } else {
             foreach (var f in options.GCodeFilePaths) {
-                Process(f, messages, options.MaxCorrection_mm, options.OutputPattern);
+                Process(f, messages, options.MaxCorrection_mm, options.Delta_mm, options.OutputPattern);
             }
             return messages.WriteErrors() ? 1 : 0;
         }
     }
 
-    private static void Process(string f, MessageHandler messages, double maxCorrection_mm, string? outputPattern) {
+    private static void Process(string f, MessageHandler messages, double maxCorrection_mm, double delta_mm, string? outputPattern) {
         string basePath =
             f.EndsWith(".dxf", StringComparison.InvariantCultureIgnoreCase) ? f[..^4] :
             f.EndsWith("_Clean.gcode", StringComparison.InvariantCultureIgnoreCase) ? f[..^12] :
@@ -82,7 +82,7 @@ public class Program {
                         Match m = Regex.Match(line, GCodeConstants.ZAdjustmentExpressionRegex);
                         if (m.Success) {
                             string expr = m.Groups[1].Value;
-                            string replacement = Invariant($"{new ExprEval(vars, expr).Value:F3}(=={expr})");
+                            string replacement = Invariant($"{(new ExprEval(vars, expr).Value + delta_mm):F3}(=={expr})");
                             sw.WriteLine(line[0..m.Index] + replacement + line[(m.Index + m.Length)..]);
                         } else {
                             sw.WriteLine(line);

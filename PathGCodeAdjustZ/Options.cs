@@ -14,6 +14,13 @@ public class Options : AbstractOptions {
     public double MaxCorrection_mm { get; private set; } = -1;
 
     /// <summary>
+    /// /d: Delta value for Z adjustment; this is added to each Z 
+    /// Z value; the reason is that G38.3 measures a little
+    /// to low, maybe because of the inerial mass of the routing motor.
+    /// </summary>
+    public double Delta_mm { get; private set; } = 0;
+
+    /// <summary>
     /// /x: Pattern for lines that are to be written to stdout.
     /// </summary>
     public string? OutputPattern { get; private set; }
@@ -24,6 +31,14 @@ public class Options : AbstractOptions {
 
     private static bool HandleOption(string opt, string[] args, ref int i, Options options, MessageHandler messages) {
         switch (opt) {
+            case "d":
+                options.Delta_mm = GetDoubleOption(args, ref i,
+                    Messages.Options_MissingOptionAfter_Name, Messages.Options_NaN_Name_Value,
+                    Messages.Options_LessThan0_Name_Value);
+                return true;
+            case "l":
+                Thread.CurrentThread.CurrentUICulture = new CultureInfo(GetStringOption(args, ref i, Messages.Options_MissingLocale));
+                return true;
             case "m":
                 options.MaxCorrection_mm = GetDoubleOption(args, ref i,
                     Messages.Options_MissingOptionAfter_Name, Messages.Options_NaN_Name_Value,
@@ -31,9 +46,6 @@ public class Options : AbstractOptions {
                 return true;
             case "x":
                 options.OutputPattern = GetStringOption(args, ref i, Messages.Options_MissingOptionAfter_Name);
-                return true;
-            case "l":
-                Thread.CurrentThread.CurrentUICulture = new CultureInfo(GetStringOption(args, ref i, Messages.Options_MissingLocale));
                 return true;
             default:
                 return false;
@@ -64,4 +76,3 @@ public class Options : AbstractOptions {
             checkOptions: CheckOptions) ? options : null;
     }
 }
-

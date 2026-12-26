@@ -19,7 +19,7 @@ namespace de.hmmueller.PathGCodeAdjustZ {
     // -Klasse über ein Tool wie ResGen oder Visual Studio automatisch generiert.
     // Um einen Member hinzuzufügen oder zu entfernen, bearbeiten Sie die .ResX-Datei und führen dann ResGen
     // mit der /str-Option erneut aus, oder Sie erstellen Ihr VS-Projekt neu.
-    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Resources.Tools.StronglyTypedResourceBuilder", "17.0.0.0")]
+    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Resources.Tools.StronglyTypedResourceBuilder", "18.0.0.0")]
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
     internal class Messages {
@@ -101,7 +101,9 @@ namespace de.hmmueller.PathGCodeAdjustZ {
         ///
         ///Options:
         ///    /h     Help text
-        ///    /m 000 Maximum correction of t values; required
+        ///    /d 000 Delta added to each computed Z value in mm; optional, default 0
+        ///    /m 000 Maximum correction of t values in mm; required
+        ///    /x zzz Pattern for lines that are to be written to stdout
         ///    /l zzz Language
         /// ähnelt.
         /// </summary>
