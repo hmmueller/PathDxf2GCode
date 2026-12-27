@@ -131,7 +131,7 @@ public class Transformation3 : Transformation2 {
             static string Term(double f, string v) => f.Near(0) ? "" : $"+{f.F3()}*{v}";
             string result = z_mm.F3() + $"(={z_mm.F3()}" +
                 Term((1 - p) * (1 - q), $"[{sw.Name}-{sw.TH_mm.F3()}]") +
-                Term((1 - p) * q, $"[{nw.Name}-{nw.TH_mm.F3()}])") +
+                Term((1 - p) * q, $"[{nw.Name}-{nw.TH_mm.F3()}]") +
                 Term(p * (1 - q), $"[{se.Name}-{se.TH_mm.F3()}]") +
                 Term(p * q, $"[{ne.Name}-{ne.TH_mm.F3()}]") + ")";
             if (!Regex.IsMatch(result, "^" + GCodeConstants.ZAdjustmentExpressionRegex + "$")) {

@@ -5,18 +5,20 @@ using System.Globalization;
 internal class ExprEval {
     private readonly Dictionary<string, double> _vars;
     private readonly string _expr;
+    private readonly int _lineNo;
     private int _pos;
     private char C;
     private void Next() => C = _pos >= _expr.Length ? '=' : _expr[_pos++];
     public readonly double Value;
 
-    public ExprEval(Dictionary<string, double> vars, string expr) {
+    public ExprEval(Dictionary<string, double> vars, int lineNo, string expr) {
         _vars = vars;
         _expr = expr;
+        _lineNo = lineNo;
         Next();
         Value = Expr();
         if (C != '=') {
-            throw new Exception(string.Format(Messages.ExprEval_EndOfExprExpected_Pos, _pos - 1));
+            throw new Exception(string.Format(Messages.ExprEval_EndOfExprExpected_Pos, _lineNo, _pos - 1));
         }
     }
 
@@ -60,14 +62,14 @@ internal class ExprEval {
             Next();
             d = Expr();
             if (C != ')') {
-                throw new Exception(string.Format(Messages.ExprEval_RParExpected_Pos, _pos - 1));
+                throw new Exception(string.Format(Messages.ExprEval_RParExpected_Pos, _lineNo, _pos - 1));
             }
             Next();
         } else if (C == '[') {
             Next();
             d = Expr();
             if (C != ']') {
-                throw new Exception(string.Format(Messages.ExprEval_RBrcktExpected_Pos, _pos - 1));
+                throw new Exception(string.Format(Messages.ExprEval_RBrcktExpected_Pos, _lineNo, _pos - 1));
             }
             Next();
         } else if (C == '-') {
@@ -80,7 +82,7 @@ internal class ExprEval {
             }
             d = double.Parse(v, CultureInfo.InvariantCulture);
         } else {
-            throw new Exception(string.Format(Messages.ExprEval_Unexpected_Char_Pos, C, _pos - 1));
+            throw new Exception(string.Format(Messages.ExprEval_Unexpected_Char_Pos, _lineNo, C, _pos - 1));
         }
         return d;
     }

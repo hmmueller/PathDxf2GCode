@@ -61,7 +61,7 @@ namespace de.hmmueller.PathGCodeAdjustZ {
         }
         
         /// <summary>
-        ///   Sucht eine lokalisierte Zeichenfolge, die End of expression expected at column {0} ähnelt.
+        ///   Sucht eine lokalisierte Zeichenfolge, die L.{0}: End of expression expected at column {1} ähnelt.
         /// </summary>
         internal static string ExprEval_EndOfExprExpected_Pos {
             get {
@@ -70,7 +70,7 @@ namespace de.hmmueller.PathGCodeAdjustZ {
         }
         
         /// <summary>
-        ///   Sucht eine lokalisierte Zeichenfolge, die &apos;]&apos; expected at column {0} ähnelt.
+        ///   Sucht eine lokalisierte Zeichenfolge, die L.{0}: &apos;]&apos; expected at column {1} ähnelt.
         /// </summary>
         internal static string ExprEval_RBrcktExpected_Pos {
             get {
@@ -79,7 +79,7 @@ namespace de.hmmueller.PathGCodeAdjustZ {
         }
         
         /// <summary>
-        ///   Sucht eine lokalisierte Zeichenfolge, die &apos;)&apos; expected at column {0} ähnelt.
+        ///   Sucht eine lokalisierte Zeichenfolge, die L.{0}: &apos;)&apos; expected at column {1} ähnelt.
         /// </summary>
         internal static string ExprEval_RParExpected_Pos {
             get {
@@ -88,7 +88,7 @@ namespace de.hmmueller.PathGCodeAdjustZ {
         }
         
         /// <summary>
-        ///   Sucht eine lokalisierte Zeichenfolge, die Unexpected symbol &apos;{0}&apos; at column {1} ähnelt.
+        ///   Sucht eine lokalisierte Zeichenfolge, die L.{0}: Unexpected symbol &apos;{1}&apos; at column {2} ähnelt.
         /// </summary>
         internal static string ExprEval_Unexpected_Char_Pos {
             get {

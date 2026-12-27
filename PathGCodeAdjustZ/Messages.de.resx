@@ -141,7 +141,7 @@ Parameter:
     <value>Option {0} nicht unterstützt</value>
   </data>
   <data name="ExprEval_EndOfExprExpected_Pos" xml:space="preserve">
-    <value>Ende der Formel in Spalte {0} erwartet</value>
+    <value>Z.{0}: Ende der Formel in Spalte {1} erwartet</value>
   </data>
   <data name="Program_InvalidLineFormat" xml:space="preserve">
     <value>Zeile hat nicht das Format '(Kommentar) #...=Wert'</value>
@@ -159,16 +159,16 @@ Parameter:
     <value>Keine G-Code-Dateien angegeben</value>
   </data>
   <data name="ExprEval_RBrcktExpected_Pos" xml:space="preserve">
-    <value>']' in Spalte {0} erwartet</value>
+    <value>Z.{0}: ']' in Spalte {1} erwartet</value>
   </data>
   <data name="Program_Reading_File" xml:space="preserve">
     <value>Einlesen von {0}</value>
   </data>
   <data name="ExprEval_RParExpected_Pos" xml:space="preserve">
-    <value>')' in Spalte {0} erwartet</value>
+    <value>Z.{0}: ')' in Spalte {1} erwartet</value>
   </data>
   <data name="ExprEval_Unexpected_Char_Pos" xml:space="preserve">
-    <value>Unerwartetes Zeichen '{0}' in Spalte{1}</value>
+    <value>Z.{0}: Unerwartetes Zeichen '{1}' in Spalte{2}</value>
   </data>
   <data name="Program_Writing_File" xml:space="preserve">
     <value>Schreiben von {0}</value>
